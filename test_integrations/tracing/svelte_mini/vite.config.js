@@ -25,7 +25,6 @@ export default defineConfig({
   ],
   server: {
     port: parseInt(process.env.SENTRY_E2E_SVELTE_APP_PORT || "4001"),
-    host: "0.0.0.0",
   },
   define: {
     SENTRY_E2E_PHOENIX_APP_URL: JSON.stringify(process.env.SENTRY_E2E_PHOENIX_APP_URL || "http://localhost:4000")
