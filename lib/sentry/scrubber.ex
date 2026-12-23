@@ -628,7 +628,9 @@ defmodule Sentry.Scrubber do
   end
 
   def scrub(conn, overrides) when is_struct(conn, Plug.Conn) and is_list(overrides) do
-    fields = Keyword.merge(@scrubbable_conn_fields, overrides)
+    # For a conn inside a map or a list, these are the options of the outer
+    # call, and `:keys` is no conn field.
+    fields = Keyword.merge(@scrubbable_conn_fields, Keyword.delete(overrides, :keys))
     uri = if url_scrubbed?(fields), do: scrubbed_uri(conn)
 
     scrub_conn(conn, fields, uri)
@@ -638,7 +640,9 @@ defmodule Sentry.Scrubber do
       when is_struct(struct) and not is_struct(struct, Plug.Conn) and is_list(opts),
       do: struct |> Map.from_struct() |> scrub(opts)
 
-  def scrub(list, opts) when is_list(list), do: Enum.map(list, &scrub(&1, opts))
+  # Not `Enum.map/2`, which raises on an improper list such as `["foo" | "bar"]`.
+  def scrub([], _opts), do: []
+  def scrub([head | tail], opts), do: [scrub(head, opts) | scrub(tail, opts)]
 
   def scrub(value, opts) when is_binary(value) and is_list(opts),
     do: if(value =~ credit_card_regex(), do: @scrubbed_value, else: value)

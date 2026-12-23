@@ -161,6 +161,21 @@ defmodule Sentry.EventTest do
     assert vars["arg1"] =~ "fine"
   end
 
+  test "scrubs a conn inside the assigns of a view in stacktrace frame vars" do
+    put_test_config(enable_source_code_context: false)
+
+    conn = %Plug.Conn{params: %{"password" => "leaky-password", "name" => "Alice"}}
+    stack = [{SomeJSON, :show, [%{conn: conn, layout: false}], [file: ~c"x.ex", line: 1]}]
+
+    exception = %FunctionClauseError{module: SomeJSON, function: :show, arity: 1}
+    event = Event.transform_exception(exception, stacktrace: stack)
+
+    %{vars: vars} = hd(hd(event.exception).stacktrace.frames)
+
+    refute vars["arg0"] =~ "leaky-password"
+    assert vars["arg0"] =~ "Alice"
+  end
+
   test "scrubs a credential in the request path from stacktrace frame vars" do
     put_test_config(enable_source_code_context: false)
 
