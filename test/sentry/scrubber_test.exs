@@ -74,6 +74,18 @@ defmodule Sentry.ScrubberTest do
                %{"items" => [%{"passwd" => "[Filtered]"}, %{"ok" => 2}]}
     end
 
+    test "scrubs a conn nested in a map as a conn" do
+      conn = %Plug.Conn{params: %{"password" => "x", "ok" => 1}}
+
+      assert %{conn: %Plug.Conn{} = scrubbed} = Scrubber.scrub(%{conn: conn})
+      assert scrubbed.params == %{"password" => "[Filtered]", "ok" => 1}
+    end
+
+    test "scrubs improper lists" do
+      assert Scrubber.scrub(%{"buffer" => [[] | "abc"], "rows" => [%{"password" => "x"} | "end"]}) ==
+               %{"buffer" => [[] | "abc"], "rows" => [%{"password" => "[Filtered]"} | "end"]}
+    end
+
     test "redacts credit-card-shaped values" do
       assert Scrubber.scrub(%{"cc" => "4111111111111111"}) ==
                %{"cc" => "[Filtered]"}
