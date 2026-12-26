@@ -39,6 +39,18 @@ defmodule Sentry.LoggerUtils do
     |> Map.to_list()
   end
 
+  # The logger metadata stores breadcrumbs newest first, but event options take them oldest
+  # first. Attachments are no event option, and only go out with events of their own process.
+  @spec context_to_options(map()) :: map()
+  def context_to_options(sentry_context) do
+    sentry_context
+    |> Map.delete(:attachments)
+    |> Map.new(fn
+      {:breadcrumbs, breadcrumbs} -> {:breadcrumbs, Enum.reverse(breadcrumbs)}
+      other -> other
+    end)
+  end
+
   # Always excludes the :sentry domain, to avoid infinite logging loops.
   @spec excluded_domain?([atom()], [atom()]) :: boolean()
   def excluded_domain?(logged_domains, excluded_domains) do
@@ -63,7 +75,7 @@ defmodule Sentry.LoggerUtils do
 
     with {:current_node, true} <- {:current_node, node(caller) == Node.self()},
          %{^logger_metadata_key => sentry} <- caller_logger_metadata(caller) do
-      sentry
+      context_to_options(sentry)
     else
       _ -> get_sentry_options_from_callers(rest)
     end

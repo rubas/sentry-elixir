@@ -141,7 +141,10 @@ defmodule Sentry.LoggerBackend do
 
     sentry_context =
       if sentry_context_from_meta || sentry_context_from_sentry do
-        Map.merge(sentry_context_from_meta || %{}, sentry_context_from_sentry || %{})
+        Map.merge(
+          sentry_context_from_meta || %{},
+          LoggerUtils.context_to_options(sentry_context_from_sentry || %{})
+        )
       else
         nil
       end

@@ -80,7 +80,8 @@ defmodule Sentry.LoggerBackendTest do
     pid = start_supervised!(TestGenServer)
 
     TestGenServer.run_async(pid, fn state ->
-      Sentry.Context.add_breadcrumb(%{message: "test"})
+      Sentry.Context.add_breadcrumb(%{message: "first"})
+      Sentry.Context.add_breadcrumb(%{message: "second"})
       {:noreply, state}
     end)
 
@@ -88,7 +89,7 @@ defmodule Sentry.LoggerBackendTest do
     assert_receive {^ref, event}
 
     assert hd(event.exception).type == "FunctionClauseError"
-    assert [%{message: "test"}] = event.breadcrumbs
+    assert [%{message: "first"}, %{message: "second"}] = event.breadcrumbs
 
     assert %{
              in_app: false,
