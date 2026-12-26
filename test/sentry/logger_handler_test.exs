@@ -83,6 +83,9 @@ defmodule Sentry.LoggerHandlerTest do
   test "retrieves context from :callers", %{sender_ref: ref} do
     Sentry.Context.set_extra_context(%{day_of_week: "Friday"})
     Sentry.Context.set_user_context(%{user_id: 3})
+    Sentry.Context.add_breadcrumb(message: "first")
+    Sentry.Context.add_breadcrumb(message: "second")
+    Sentry.Context.add_attachment(%Sentry.Attachment{filename: "a.txt", data: "a"})
 
     {:ok, _task_pid} = Task.start(fn -> raise "oops" end)
 
@@ -90,6 +93,7 @@ defmodule Sentry.LoggerHandlerTest do
 
     assert event.user.user_id == 3
     assert event.extra.day_of_week == "Friday"
+    assert [%{message: "first"}, %{message: "second"}] = event.breadcrumbs
     assert [exception] = event.exception
     assert exception.type == "RuntimeError"
     assert exception.value == "oops"
